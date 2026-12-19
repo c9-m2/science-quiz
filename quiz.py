@@ -1,3 +1,4 @@
+import os
 import random
 import time
 import streamlit as st
@@ -169,7 +170,36 @@ def start_quiz(categories, minutes):
 
 
 if "stage" not in st.session_state:
-    st.session_state.stage = "menu"
+    st.session_state.stage = "welcome"
+
+# ---------- Welcome screen: logo + project credits ----------
+if st.session_state.stage == "welcome":
+    logo_path = os.path.join(os.path.dirname(__file__), "logo.png")
+    if os.path.exists(logo_path):
+        left, middle, right = st.columns([1, 1.2, 1])
+        with middle:
+            st.image(logo_path, use_container_width=True)
+
+    st.markdown(
+        """
+        <div style="text-align:center; margin-top:10px;">
+            <div style="font-size:20px; color:#b8bdff;">University of Basrah | جامعة البصرة</div>
+            <div style="font-size:18px; color:#9aa0d6; margin-bottom:26px;">
+                Mechatronics Engineering | هندسة الميكاترونكس
+            </div>
+            <div style="font-size:42px; font-weight:800; margin-bottom:6px;">Science Quiz</div>
+            <div style="font-size:30px; margin-bottom:28px;">مسابقة العلوم</div>
+            <div style="font-size:16px; color:#9aa0d6;">Prepared by | إعداد</div>
+            <div style="font-size:24px; font-weight:700; margin-top:6px;">Muntadhar Al-Asadi | منتظر الأسدي</div>
+            <div style="font-size:24px; font-weight:700; margin-bottom:30px;">Hussein Al-Maliki | حسين المالكي</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button("Continue | متابعة", type="primary", use_container_width=True):
+        st.session_state.stage = "menu"
+        st.rerun()
 
 # ---------- Menu ----------
 if st.session_state.stage == "menu":
@@ -251,7 +281,7 @@ elif st.session_state.stage == "play":
             st.rerun()
 
 # ---------- Result ----------
-else:
+elif st.session_state.stage == "result":
     total = st.session_state.q_index
     score = st.session_state.score
     st.title("Result | النتيجة")
