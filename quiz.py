@@ -263,12 +263,8 @@ if st.session_state.stage == "menu":
     cats = st.multiselect(
         "Categories | الأقسام", list(BANK.keys()), default=list(BANK.keys())
     )
-    minutes = st.select_slider(
-        "Time | الوقت",
-        options=[1.0, 1.5, 2.0, 3.0, 5.0],
-        value=1.5,
-        format_func=lambda m: f"{m} min",
-    )
+    minutes = 1.0  # fixed: one minute, +2 seconds for every correct answer
+    st.info("Time: 1 minute. Every correct answer adds 2 seconds. | الوقت دقيقة، وكل جواب صحيح يزيد ثانيتين")
 
     if st.button("Start | ابدأ", type="primary", disabled=not cats, use_container_width=True):
         start_quiz(cats, minutes)
@@ -291,7 +287,7 @@ elif st.session_state.stage == "play":
     top1.metric(
         "Time left",
         f"{remaining // 60}:{remaining % 60:02d}",
-        delta="+5 sec" if bonus_active else None,
+        delta="+2 sec" if bonus_active else None,
     )
     top2.metric("Score", st.session_state.score)
     st.progress(min(1.0, i / len(questions)))
@@ -307,7 +303,7 @@ elif st.session_state.stage == "play":
                 st.session_state.play_sound = "correct" if idx == correct else "wrong"
                 if idx == correct:
                     st.session_state.score += 1
-                    st.session_state.end_time += 5   # +5 seconds for a correct answer
+                    st.session_state.end_time += 2   # +2 seconds for a correct answer
                     st.session_state.bonus_until = time.time() + 3   # show +5 for 3 seconds
                 st.rerun()
         # refresh every second so the timer keeps moving
