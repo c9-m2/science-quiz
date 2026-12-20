@@ -154,6 +154,48 @@ BANK = {
 OPTION_LABELS = ["A", "B", "C", "D"]
 
 
+# ---------- Shared leaderboard ----------
+# cache_resource keeps ONE list in the server's memory, shared by everyone
+# who opens the link. It resets if the app restarts or goes to sleep.
+@st.cache_resource
+def get_leaderboard():
+    return []
+
+
+def save_score(name, score, total, categories):
+    board = get_leaderboard()
+    board.append(
+        {
+            "name": name,
+            "score": score,
+            "total": total,
+            "cats": ", ".join(categories),
+            "time": time.strftime("%Y-%m-%d %H:%M"),
+        }
+    )
+
+
+def show_leaderboard():
+    board = sorted(get_leaderboard(), key=lambda r: (-r["score"], r["total"]))
+    st.subheader("Leaderboard | قائمة التصنيف")
+    if not board:
+        st.info("No scores yet. Be the first! | لا توجد نتائج بعد")
+        return
+    medals = ["🥇", "🥈", "🥉"]
+    rows = []
+    for pos, row in enumerate(board, start=1):
+        rows.append(
+            {
+                "Rank": medals[pos - 1] if pos <= 3 else pos,
+                "Name": row["name"],
+                "Score": f"{row['score']} / {row['total']}",
+                "Categories": row["cats"],
+                "Date": row["time"],
+            }
+        )
+    st.dataframe(rows, use_container_width=True, hide_index=True)
+
+
 # ---------- State ----------
 def start_quiz(categories, minutes):
     pool = []
@@ -166,6 +208,8 @@ def start_quiz(categories, minutes):
     st.session_state.answered = False
     st.session_state.chosen = None
     st.session_state.end_time = time.time() + minutes * 60
+    st.session_state.categories = list(categories)
+    st.session_state.saved = False
     st.session_state.stage = "play"
 
 
@@ -197,9 +241,19 @@ if st.session_state.stage == "welcome":
         unsafe_allow_html=True,
     )
 
-    if st.button("Continue | متابعة", type="primary", use_container_width=True):
+    player = st.text_input("Your name | اسمك", max_chars=30)
+    if st.button(
+        "Continue | متابعة",
+        type="primary",
+        use_container_width=True,
+        disabled=not player.strip(),
+    ):
+        st.session_state.player = player.strip()
         st.session_state.stage = "menu"
         st.rerun()
+
+    with st.expander("Leaderboard | قائمة التصنيف"):
+        show_leaderboard()
 
 # ---------- Menu ----------
 if st.session_state.stage == "menu":
@@ -285,6 +339,17 @@ elif st.session_state.stage == "result":
     total = st.session_state.q_index
     score = st.session_state.score
     st.title("Result | النتيجة")
+    st.write(f"Player: **{st.session_state.get('player', 'Guest')}**")
+
+    # save the score once, not on every refresh
+    if not st.session_state.get("saved", False):
+        save_score(
+            st.session_state.get("player", "Guest"),
+            score,
+            total,
+            st.session_state.get("categories", []),
+        )
+        st.session_state.saved = True
     st.metric("Correct answers", f"{score} / {total}")
     if total:
         pct = score / total
@@ -295,6 +360,7 @@ elif st.session_state.stage == "result":
             st.info("Good job! جيد")
         else:
             st.warning("Keep practicing! استمر بالتدريب")
+    show_leaderboard()
     if st.button("Play again | العب مرة ثانية", type="primary", use_container_width=True):
         st.session_state.stage = "menu"
         st.rerun()
